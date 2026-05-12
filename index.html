@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>8th Grade Science MCAS Jeopardy</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #001f3f;
+        color: white;
+        text-align: center;
+    }
+
+    h1 {
+        margin: 10px;
+        font-size: 2.5rem;
+        color: gold;
+    }
+
+    #setupScreen {
+        padding: 40px;
+    }
+
+    #gameBoard {
+        display: none;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+        padding: 10px;
+    }
+
+    .category {
+        background: #003366;
+        padding: 15px;
+        font-weight: bold;
+        border: 2px solid white;
+    }
+
+    .cell {
+        background: #0055aa;
+        height: 100px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2rem;
+        cursor: pointer;
+        border: 2px solid white;
+    }
+
+    .cell:hover {
+        background: #0077dd;
+    }
+
+    .used {
+        visibility: hidden;
+    }
+
+    #questionModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.9);
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        z-index: 999;
+        padding: 20px;
+    }
+
+    #questionBox {
+        background: #002244;
+        padding: 30px;
+        border-radius: 10px;
+        max-width: 800px;
+    }
+
+    #question {
+        font-size: 2rem;
+        margin-bottom: 20px;
+    }
+
+    #answer {
+        display: none;
+        color: gold;
+        font-size: 1.5rem;
+        margin-top: 20px;
+    }
+
+    button {
+        margin: 10px;
+        padding: 10px 20px;
+        font-size: 1rem;
+        cursor: pointer;
+        border: none;
+        border-radius: 5px;
+    }
+
+    .correctBtn {
+        background: green;
+        color: white;
+    }
+
+    .wrongBtn {
+        background: red;
+        color: white;
+    }
+
+    #scoreboard {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+
+    .playerCard {
+        background: #003366;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: 2px solid white;
+    }
+
+    #dailyDouble {
+        color: gold;
+        font-size: 3rem;
+        display: none;
+        margin-bottom: 20px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>8th Grade Science MCAS Jeopardy</h1>
+
+<div id="setupScreen">
+    <h2>How Many Players? (1-4)</h2>
+
+    <select id="playerCount">
+        <option value="1">1 Player</option>
+        <option value="2">2 Players</option>
+        <option value="3">3 Players</option>
+        <option value="4">4 Players</option>
+    </select>
+
+    <div id="playerInputs"></div>
+
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="scoreboard"></div>
+
+<div id="gameBoard"></div>
+
+<div id="questionModal">
+    <div id="dailyDouble">🎉 DAILY DOUBLE 🎉</div>
+
+    <div id="questionBox">
+        <div id="question"></div>
+
+        <button onclick="showAnswer()">Show Answer</button>
+
+        <div id="answer"></div>
+
+        <div id="scoreButtons"></div>
+
+        <button onclick="closeQuestion()">Close</button>
+    </div>
+</div>
+
+<audio id="clickSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-09.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="dailyDoubleSound">
+    <source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const categories = [
+    {
+        name: "Matter",
+        questions: [
+            {value: 100, q: "What state of matter has a definite shape and volume?", a: "Solid"},
+            {value: 200, q: "What happens to matter during a physical change?", a: "Its form changes but not its identity"},
+            {value: 300, q: "What is the smallest unit of matter?", a: "Atom"},
+            {value: 400, q: "What is the pH of a neutral substance?", a: "7"},
+            {value: 500, q: "What type of bond shares electrons?", a: "Covalent bond"}
+        ]
+    },
+    {
+        name: "Energy",
+        questions: [
+            {value: 100, q: "What type of energy is stored energy?", a: "Potential energy"},
+            {value: 200, q: "What energy transformation occurs in a flashlight?", a: "Chemical to light"},
+            {value: 300, q: "What travels in waves and can move through space?", a: "Radiant energy"},
+            {value: 400, q: "What is the law of conservation of energy?", a: "Energy cannot be created or destroyed"},
+            {value: 500, q: "What device measures electric current?", a: "Ammeter"}
+        ]
+    },
+    {
+        name: "Earth Science",
+        questions: [
+            {value: 100, q: "What layer of Earth do we live on?", a: "Crust"},
+            {value: 200, q: "What causes earthquakes?", a: "Movement of tectonic plates"},
+            {value: 300, q: "What is molten rock underground called?", a: "Magma"},
+            {value: 400, q: "What type of rock forms from cooling lava?", a: "Igneous rock"},
+            {value: 500, q: "What process breaks down rocks over time?", a: "Weathering"}
+        ]
+    },
+    {
+        name: "Life Science",
+        questions: [
+            {value: 100, q: "What organelle controls the cell?", a: "Nucleus"},
+            {value: 200, q: "What process do plants use to make food?", a: "Photosynthesis"},
+            {value: 300, q: "What carries genetic information?", a: "DNA"},
+            {value: 400, q: "What system transports blood through the body?", a: "Circulatory system"},
+            {value: 500, q: "What type of organism makes its own food?", a: "Producer"}
+        ]
+    },
+    {
+        name: "Physics",
+        questions: [
+            {value: 100, q: "What force pulls objects toward Earth?", a: "Gravity"},
+            {value: 200, q: "What is speed with direction called?", a: "Velocity"},
+            {value: 300, q: "What simple machine is a ramp?", a: "Inclined plane"},
+            {value: 400, q: "What law says every action has an equal and opposite reaction?", a: "Newton's Third Law"},
+            {value: 500, q: "What is the formula for force?", a: "Force = mass × acceleration"}
+        ]
+    }
+];
+
+let players = [];
+let currentValue = 0;
+let dailyDoubleIndex = Math.floor(Math.random() * 25);
+
+function generatePlayerInputs() {
+    const count = document.getElementById("playerCount").value;
+    const container = document.getElementById("playerInputs");
+    container.innerHTML = "";
+
+    for(let i = 1; i <= count; i++) {
+        container.innerHTML += `
+            <div>
+                <input type="text" id="player${i}" placeholder="Player ${i} Name">
+            </div>
+        `;
+    }
+}
+
+document.getElementById("playerCount").addEventListener("change", generatePlayerInputs);
+
+generatePlayerInputs();
+
+function startGame() {
+    const count = document.getElementById("playerCount").value;
+
+    players = [];
+
+    for(let i = 1; i <= count; i++) {
+        const name = document.getElementById(`player${i}`).value || `Player ${i}`;
+        players.push({name, score: 0});
+    }
+
+    document.getElementById("setupScreen").style.display = "none";
+
+    renderScoreboard();
+    createBoard();
+
+    document.getElementById("gameBoard").style.display = "grid";
+}
+
+function renderScoreboard() {
+    const board = document.getElementById("scoreboard");
+    board.innerHTML = "";
+
+    players.forEach((p, index) => {
+        board.innerHTML += `
+            <div class="playerCard">
+                <h3>${p.name}</h3>
+                <p>$${p.score}</p>
+            </div>
+        `;
+    });
+}
+
+function createBoard() {
+    const board = document.getElementById("gameBoard");
+
+    categories.forEach(cat => {
+        const div = document.createElement("div");
+        div.className = "category";
+        div.innerText = cat.name;
+        board.appendChild(div);
+    });
+
+    for(let row = 0; row < 5; row++) {
+        categories.forEach((cat, col) => {
+            const q = cat.questions[row];
+
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.innerText = `$${q.value}`;
+
+            const index = row * 5 + col;
+
+            cell.onclick = () => openQuestion(q, cell, index);
+
+            board.appendChild(cell);
+        });
+    }
+}
+
+function openQuestion(q, cell, index) {
+    document.getElementById("clickSound").play();
+
+    currentValue = q.value;
+
+    document.getElementById("question").innerText = q.q;
+    document.getElementById("answer").innerText = q.a;
+    document.getElementById("answer").style.display = "none";
+
+    const modal = document.getElementById("questionModal");
+    modal.style.display = "flex";
+
+    const scoreButtons = document.getElementById("scoreButtons");
+    scoreButtons.innerHTML = "";
+
+    players.forEach((p, i) => {
+        scoreButtons.innerHTML += `
+            <button class="correctBtn" onclick="updateScore(${i}, ${q.value})">
+                ${p.name} Correct
+            </button>
+
+            <button class="wrongBtn" onclick="updateScore(${i}, -${q.value})">
+                ${p.name} Wrong
+            </button>
+        `;
+    });
+
+    if(index === dailyDoubleIndex) {
+        document.getElementById("dailyDouble").style.display = "block";
+        document.getElementById("dailyDoubleSound").play();
+    } else {
+        document.getElementById("dailyDouble").style.display = "none";
+    }
+
+    cell.classList.add("used");
+    cell.onclick = null;
+}
+
+function showAnswer() {
+    document.getElementById("answer").style.display = "block";
+}
+
+function updateScore(playerIndex, amount) {
+    players[playerIndex].score += amount;
+    renderScoreboard();
+}
+
+function closeQuestion() {
+    document.getElementById("questionModal").style.display = "none";
+}
+</script>
+
+</body>
+</html>
